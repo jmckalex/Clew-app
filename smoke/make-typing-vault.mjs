@@ -24,6 +24,12 @@ Epsilon:
 
 Zeta:
 
+Eta:
+
+Theta:
+
+Iota:
+
 | Name | Note |
 | ---- | ---- |
 | one  | text |

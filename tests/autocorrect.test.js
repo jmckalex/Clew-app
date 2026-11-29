@@ -31,6 +31,10 @@ const GUESSES = {
 	adn: ['and', 'add', 'Dan'], hte: ['the', 'ate', 'hate'], definately: ['definitely', 'defiantly'],
 	occured: ['occurred'], becuase: ['because'], jmarkdown: ['markdown'], qzxw: [],
 	recieves: ['receives'], fo: ['of'], abc1: ['abc'], wierd: ['weird'],
+	exmaple: ['example'], editro: ['editor'],
+	// Words of a URL or a path that a one-edit "fix" would wreck (none is
+	// macOS's answer — each is here to be corrected if it is ever looked at).
+	https: ['http'], src: ['sec'], com: ['come'], renderer: ['renderers'], docs: ['dock'],
 };
 const spelling = {
 	misspelled: (w) => Object.hasOwn(GUESSES, w),
@@ -70,6 +74,13 @@ test('the word a terminator finishes, and what makes it no word to correct', () 
 		assert.equal(wordBefore(text, text.length), null, text);
 	}
 	assert.equal(wordBefore('see ', 4), null, 'no word before the cursor');
+	// A `/` after anything but a space or an opening mark is a path's or a URL's.
+	assert.equal(wordBefore('src/editro', 10), null);
+	assert.equal(wordBefore('https://exmaple', 15), null);
+	assert.equal(wordBefore('~/recieve', 9), null);
+	assert.equal(wordBefore('see /recieve', 12)?.word, 'recieve', 'an italic opened after a space');
+	assert.equal(wordBefore('/recieve', 8)?.word, 'recieve', 'at the line start');
+	assert.equal(wordBefore('> (/recieve', 11)?.word, 'recieve', 'after an opening mark');
 });
 
 test('a construct still being typed: an unclosed code span, maths, brace, wikilink or tag', () => {
@@ -134,15 +145,52 @@ function type(state, text, { at = state.doc.length, userEvent = 'input.type' } =
 	return tr;
 }
 
-test('a space, punctuation or Enter after a misspelt word in prose corrects it', () => {
-	for (const [doc, key] of [['I recieve', ' '], ['I recieve', ','], ['I recieve', '.'], ['I recieve', ')'], ['I /recieve', '/']]) {
+test('a space or Enter after a misspelt word in prose corrects it, past its punctuation', () => {
+	for (const [doc, key] of [['I recieve', ' '], ['I recieve,', ' '], ['I recieve.', ' '], ['(recieve)', ' '], ['I /recieve/', ' '], ['I "recieve."', ' ']]) {
 		const got = correctionAfter(type(stateOf(doc), key), spelling);
 		assert.equal(got?.insert, 'receive', JSON.stringify(doc + key));
 		assert.equal(got.original, 'recieve');
 		assert.equal(doc.slice(got.from, got.to), 'recieve');
 	}
-	assert.equal(correctionAfter(type(stateOf('I recieve'), '\n', { userEvent: 'input' }), spelling)?.insert, 'receive', 'Enter');
+	assert.equal(correctionAfter(type(stateOf('I recieve.'), '\n', { userEvent: 'input' }), spelling)?.insert, 'receive', 'Enter');
 	assert.equal(correctionAfter(type(stateOf('I recieve'), 'd'), spelling), null, 'the word goes on');
+	for (const key of ['.', ',', ':', ')', '/', '"', '?']) {
+		assert.equal(correctionAfter(type(stateOf('I recieve'), key), spelling), null, `not at ${JSON.stringify(key)} itself`);
+	}
+});
+
+/** Type `text` a key at a time, each correction made as the editor makes it
+ *  (a newline is Enter's `input`). */
+function typeAll(doc, text) {
+	let state = stateOf(doc);
+	for (const ch of text) {
+		const tr = type(state, ch, { userEvent: ch === '\n' ? 'input' : 'input.type' });
+		state = tr.state;
+		const got = correctionAfter(tr, spelling);
+		if (got) {
+			state = state.update(correctionSpec(got)).state;
+			ensureSyntaxTree(state, state.doc.length, 5000);
+		}
+	}
+	return state.doc.toString();
+}
+
+test("URLs, paths, file names and domains are left as typed (Clew-boss's catch)", () => {
+	for (const text of ['https://exmaple.com/recieve/page ', 'src/renderer/editro.js ', 'docs/recieve.md ',
+		'editro.js ', 'exmaple.com ', 'www.exmaple.org ', 'e.g. ', 'see ./recieve and ~/recieve ']) {
+		assert.equal(typeAll('See ', text), `See ${text}`, JSON.stringify(text));
+	}
+	assert.equal(typeAll('', ' see https://exmaple.com/recieve/page now '), ' see https://exmaple.com/recieve/page now ');
+	assert.equal(typeAll('', ' src/renderer/editro.js and docs/recieve.md '), ' src/renderer/editro.js and docs/recieve.md ');
+});
+
+test('still corrected, typed a key at a time', () => {
+	assert.equal(typeAll('', 'I recieve. '), 'I receive. ');
+	assert.equal(typeAll('', 'I recieve, '), 'I receive, ');
+	assert.equal(typeAll('', 'I recieve.\n'), 'I receive.\n');
+	assert.equal(typeAll('', 'I /recieve/ '), 'I /receive/ ');
+	assert.equal(typeAll('', '(recieve) '), '(receive) ');
+	assert.equal(typeAll('', 'An exmaple of editro work. '), 'An example of editor work. ');
 });
 
 test('not when pasting, completing, composing, or with several cursors', () => {
@@ -167,8 +215,9 @@ test('auto-fill: the line rewritten around the space typed with it', () => {
 });
 
 test('only in prose: no link target, front matter or code span', () => {
-	assert.equal(correctionAfter(type(stateOf('[a](recieve'), ')'), spelling), null, "a link's URL");
-	assert.equal(correctionAfter(type(stateOf('[recieve'), ']'), spelling)?.insert, 'receive', "a link's text is prose");
+	assert.equal(correctionAfter(type(stateOf('[a](recieve)'), ' '), spelling), null, "a link's URL");
+	assert.equal(correctionAfter(type(stateOf('[recieve](x)'), ' '), spelling), null, 'the last word is the URL’s');
+	assert.equal(correctionAfter(type(stateOf('[recieve]'), ' '), spelling)?.insert, 'receive', "a link's text is prose");
 	const header = '---\ntitle: recieve\n---\n\nText.';
 	assert.equal(correctionAfter(type(stateOf(header), ' ', { at: header.indexOf('recieve') + 7 }), spelling), null, 'the front matter');
 	const code = 'A `recieve tail` here.';

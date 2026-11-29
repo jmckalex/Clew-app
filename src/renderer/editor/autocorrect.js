@@ -12,16 +12,17 @@
 // `autocorrect`, off by default, Settings → Appearance → "Correct spelling
 // automatically"). Chromium has none on the desktop — the HTML `autocorrect`
 // attribute only reaches a phone's or a tablet's keyboard — so Clew does it:
-// when a typed space, newline or punctuation mark finishes a word in prose
-// (spell-ranges.js's rule, as for the underlines), the host's checker is
+// when a typed space or line break finishes a word in prose — looked back at
+// past its punctuation, never at the `.` itself (autocorrect-rules.js); prose
+// by spell-ranges.js's rule, as for the underlines — the host's checker is
 // asked about the word (`window.clew.spelling`, the preload's — the checker
 // that marks words) and its first suggestion put in where the rules allow
 // (autocorrect-rules.js: a near miss, never a name or a word put back).
 //   - The correction is its own undo step: ⌘Z undoes it alone, the
 //     character typed after it kept.
-//   - Backspace straight after it puts back what was typed, and the word is
-//     not corrected again this session; nor is a word whose correction ⌘Z
-//     undid.
+//   - Backspace straight after it — nothing typed, the cursor not moved —
+//     puts back what was typed, and the word is not corrected again this
+//     session; nor is a word whose correction ⌘Z undid.
 //   - A host with no checker to ask (Clew-iOS) gets `autocorrect="on"`
 //     instead, and its keyboard corrects as it does everywhere else.
 import { EditorView, ViewPlugin, keymap } from '@codemirror/view';
@@ -30,7 +31,7 @@ import { syntaxTree } from '@codemirror/language';
 import { isolateHistory } from '@codemirror/commands';
 import { scanFor } from './jmd/scan-cache.js';
 import { noSpellRanges, NO_SPELL_NODES } from './spell-ranges.js';
-import { wordBefore, startsSentence, chooseCorrection, TERMINATOR } from './autocorrect-rules.js';
+import { wordBefore, wordEndBefore, startsSentence, chooseCorrection, TRIGGER } from './autocorrect-rules.js';
 
 /** The user event a correction carries, and its undoing by Backspace. */
 export const CORRECTION_EVENT = 'input.autocorrect';
@@ -77,23 +78,23 @@ export function correctionAfter(tr, spelling, put = reverted) {
 	const { state } = tr;
 	const sel = state.selection;
 	if (sel.ranges.length !== 1 || !sel.main.empty) return null;
-	// Where the word ends: before the text just typed when that begins with
-	// a terminator (a space; Enter's newline and the list marker after it),
-	// else before the terminator just behind the cursor (auto-fill rewrites
-	// the line around the space it was typed with).
+	// Where the word's punctuation ends: before the text just typed when that
+	// begins with a space or line break (Enter's newline and the list marker
+	// after it), else before the space just behind the cursor (auto-fill
+	// rewrites the line around the space it was typed with).
 	let end = null;
 	let count = 0;
 	tr.changes.iterChanges((_fA, _tA, fromB, _tB, inserted) => {
 		count++;
 		const text = inserted.toString();
-		if (text && TERMINATOR.test(text[0])) end = fromB;
+		if (text && TRIGGER.test(text[0])) end = fromB;
 	});
 	if (count !== 1) return null;
 	const head = sel.main.head;
-	if (end == null && head > 0 && TERMINATOR.test(state.sliceDoc(head - 1, head))) end = head - 1;
+	if (end == null && head > 0 && TRIGGER.test(state.sliceDoc(head - 1, head))) end = head - 1;
 	if (end == null || end <= 0) return null;
 	const line = state.doc.lineAt(end);
-	const found = wordBefore(line.text, end - line.from);
+	const found = wordBefore(line.text, wordEndBefore(line.text, end - line.from));
 	if (!found) return null;
 	const from = line.from + found.start;
 	const to = line.from + found.end;
@@ -133,9 +134,11 @@ export function autocorrect({ enabled, spelling = () => globalThis.window?.clew?
 		}
 
 		update(u) {
-			if (!u.docChanged) return;
 			const ours = u.transactions.some((tr) => tr.isUserEvent(CORRECTION_EVENT));
-			if (!ours) this.last = null;
+			// Backspace's put-back is for straight after a correction: anything
+			// else typed, or the cursor moved, ends it.
+			if (!ours && (u.docChanged || u.selectionSet)) this.last = null;
+			if (!u.docChanged) return;
 			this.watchUndo(u);
 			if (u.view.composing || !enabled(u.state)) return;
 			const sp = spelling();

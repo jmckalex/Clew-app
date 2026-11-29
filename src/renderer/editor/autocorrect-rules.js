@@ -10,6 +10,11 @@
 
 // Autocorrect's rules (the owner's ask, 2026-11-29; editor/autocorrect.js
 // applies them): which word a keystroke just finished, and what it becomes.
+// A word is finished by the SPACE or line break typed after it, looked back
+// at past any punctuation ("word." "word),") — never by the punctuation
+// itself: at a `.` or a `:` nothing yet shows a file name, a domain or a path
+// ("editro.js", "exmaple.com", "https:", Clew-boss's catch 2026-11-29), and
+// at the space after one the word before it is "js", after a `.`.
 // Pure — strings in, strings out — so they are tested under node and any
 // host's editor can share them. The CHECKER decides what is misspelt and
 // what it might be (the platform's, as for the underlines); these rules
@@ -23,14 +28,18 @@
 //     ALL CAPS and mixedCase are left alone;
 //   - never a word the user has put back this session;
 //   - never after a character that makes the word something else — `\cmd`,
-//     `@name`, `#tag`, `x^sup`, `x_sub`, `$`, `&entity`, `file.ext`, `12ab`
-//     — nor inside a construct still being typed: an unclosed code span,
-//     `$…`, `{…`, `[[…` or `<…` (the parser's tree cannot see one yet).
+//     `@name`, `#tag`, `x^sup`, `x_sub`, `$`, `&entity`, `file.ext`, `12ab`,
+//     and a `/` after anything but a space or an opening mark (`src/word`,
+//     `//host`, a URL's path; ` /italic/` is prose) — nor inside a construct
+//     still being typed: an unclosed code span, `$…`, `{…`, `[[…` or `<…`
+//     (the parser's tree cannot see one yet).
 
 /** A letter of a word: letters, marks, and the apostrophes inside one. */
 const WORD_CHAR = /[\p{L}\p{M}'’]/u;
-/** What finishes a word when typed after it. */
-export const TERMINATOR = /[\s.,;:!?)\]}"”…/*=~]/u;
+/** What finishes a word when typed after it: a space or a line break. */
+export const TRIGGER = /\s/u;
+/** Punctuation that may stand between a word and the space finishing it. */
+const TRAILING = /[.,;:!?)\]}"”…/*=~]/u;
 /** A character before a word that makes it a command, name, key or path. */
 const NOT_A_WORD_AFTER = /[\\@#^_$&%.:;{<|+\d]/u;
 /** The case shapes autocorrect touches. */
@@ -40,6 +49,17 @@ const CAPITALISED = /^\p{Lu}[^\p{Lu}]*$/u;
 const WORD = /^[\p{L}\p{M}'’]+$/u;
 /** A suggestion it may put in: letters, apostrophes, a space or a hyphen. */
 const SUGGESTION = /^[\p{L}\p{M}'’ -]+$/u;
+
+/** Where the word before column `end` ends: back past its punctuation. */
+export function wordEndBefore(text, end) {
+	while (end > 0 && TRAILING.test(text[end - 1])) end--;
+	return end;
+}
+
+/** What may stand before the `/` opening an italic: a space, a line's start
+ *  or an opening mark (a quote's `>` among them) — never `~` or `.`, a
+ *  home folder's or a relative path's. */
+const BEFORE_ITALIC_SLASH = /[\s(["'“‘*>]/u;
 
 /**
  * The word ending at `end` in a line's text, or null when there is none to
@@ -58,6 +78,7 @@ export function wordBefore(text, end) {
 	while (b > a && /['’]/.test(text[b - 1])) b--;
 	if (b <= a) return null;
 	if (start > 0 && NOT_A_WORD_AFTER.test(text[start - 1])) return null;
+	if (start > 1 && text[start - 1] === '/' && !BEFORE_ITALIC_SLASH.test(text[start - 2])) return null;
 	if (openConstruct(text.slice(0, start))) return null;
 	return { start: a, end: b, word: text.slice(a, b) };
 }

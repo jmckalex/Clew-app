@@ -19,7 +19,19 @@
 //   7. a table cell, End, " definately " → the row holds "text definitely"
 //   8. " becuase" and Enter at the end of Alpha → "… it because", a new line
 //   9. Settings: `settings row=true checked=true hint=true`.
-// Before (dev.27's packaged app, measured): every line as typed.
+//   and, in source mode between 6 and 7 (Clew-boss's catch, 2026-11-29: a
+//   `.` finished the word before a URL or a path could be seen; a correction
+//   now waits for the space or Enter, looking back past the punctuation):
+//  10. " see https://exmaple.com/recieve/page now " and " src/renderer/editro.js
+//      and docs/recieve.md " → both as typed; " I recieve. An exmaple, (recieve)
+//      and /recieve/ " → "Iota: I receive. An example, (receive) and /receive/ "
+//  11. " recieve ", ← → (the cursor moved away and back), Backspace →
+//      "Iota: … and /receive/ receive" (the space deleted: the put-back is
+//      for straight after)
+// Before (dev.27's packaged app, measured): every line as typed. Steps 10–11
+// before the fix (8b3cd84's autocorrect, measured): "Eta: see
+// https://example.com/recieve/page now ", "Theta: src/renderer/editor.js and
+// docs/receive.md ", and 11's Backspace put "recieve " back.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const { workspaceStore, editorPool, settingsStore } = window.__clew;
 const log = (s) => console.log('smoke-ac: ' + s);
@@ -51,7 +63,7 @@ const codeAt = (() => {
 	const c = view().coordsAtPos(at);
 	return { x: Math.round(c.left), y: Math.round((c.top + c.bottom) / 2) };
 })();
-const src = Object.fromEntries(['Alpha', 'Beta', 'Gamma', 'Epsilon', 'Zeta'].map((k) => [k, endOf(`${k}:`)]));
+const src = Object.fromEntries(['Alpha', 'Beta', 'Gamma', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota'].map((k) => [k, endOf(`${k}:`)]));
 // Live edit's places, measured before any typing moves them.
 workspaceStore.setTabMode(tab.id, 'live');
 await until(() => document.querySelector('.cm-editor.cm-live .le-table-wrap [data-le-cell]'));
@@ -76,6 +88,11 @@ window.__clewSmokeInput = [
 	go(5), ...typeAt(src.Epsilon, ' Ask Recieve jmarkdown. Recieve '),
 	go(6), ...typeAt(src.Zeta, ' recieve '),
 	go('6b'), ...typeAt(src.Zeta, 'occured '),
+	go(10), ...typeAt(src.Eta, ' see https://exmaple.com/recieve/page now '),
+	...typeAt(src.Theta, ' src/renderer/editro.js and docs/recieve.md '),
+	...typeAt(src.Iota, ' I recieve. An exmaple, (recieve) and /recieve/ '),
+	go(11), ...typeAt(src.Iota, 'recieve '), { combo: { key: 'ArrowLeft', modifiers: 0 } }, { wait: 200 },
+	{ combo: { key: 'ArrowRight', modifiers: 0 } }, { wait: 200 }, { combo: { key: 'Backspace', modifiers: 0 } }, { wait: 600 },
 	go(7), { click: cell }, { wait: 1000 }, { combo: { key: 'End', modifiers: 0 } }, { text: ' definately ' }, { wait: 800 },
 	go(8), { combo: { key: 'Escape', modifiers: 0 } }, { wait: 500 },
 	// Alpha's line: the third (the heading, a blank line, Alpha).
@@ -113,6 +130,14 @@ window.__clewSmokeInput = [
 	await sleep(2200);
 	log(`6 spellcheck-off ${JSON.stringify(line('Zeta:'))}`);
 	settingsStore.set('spellcheck', true);
+	mark(10);
+	await sleep(13000);
+	log(`10 ${JSON.stringify(line('Eta:'))}`);
+	log(`10 ${JSON.stringify(line('Theta:'))}`);
+	log(`10 ${JSON.stringify(line('Iota:'))}`);
+	mark(11);
+	await sleep(2600);
+	log(`11 ${JSON.stringify(line('Iota:'))}`);
 	workspaceStore.setTabMode(tab.id, 'live');
 	await until(() => document.querySelector('.cm-editor.cm-live .le-table-wrap [data-le-cell]'));
 	await sleep(800);
