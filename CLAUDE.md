@@ -2614,7 +2614,11 @@ except where the selection touches a construct. The durable design is
   `registry.js#recordKeys`, which hands it every key while the dispatcher
   stands aside — a listener of its own came second, after the command the
   chord was bound to. ⌘1–⌘8 go to that tab of the current pane, ⌘9 to its
-  last (owner's choice 2026-10-01; Go > Tab).
+  last (owner's choice 2026-10-01; Go > Tab). Ctrl-L on a Mac puts the
+  cursor's line in the middle of the pane (`editor:recenter`, Emacs's C-l;
+  the owner's ask 2026-11-29 — CodeMirror's own Ctrl-L selected the line);
+  off the Mac Ctrl-L is Mod-L, Toggle task's, so there it has no default key
+  (`smoke/recenter-scenario.js`).
 - **Cmd+W is the renderer's** (close tab): no `role: 'close'` in the menu.
 - **Panes are moved, never re-appended** (`clew-workspace.js#place`,
   2026-10-02): a layout change touches only the panes whose place changed,
