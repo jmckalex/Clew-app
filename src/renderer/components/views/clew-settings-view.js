@@ -967,7 +967,14 @@ class ClewSettingsView extends ClewElement {
 			ask();
 		});
 		ask();
-		return [this.#checkRow('Check spelling', 'spellcheck'), hint, row, languagesHint];
+		const autoHint = this.#hint('As a word is finished, a near miss the spell checker marks — one letter '
+			+ 'wrong, missing or extra, or two swapped — becomes its first suggestion. Never in code, maths, '
+			+ 'citations or links, nor a capitalised word except at a sentence’s start. '
+			+ `${mod ? '⌘' : 'Ctrl+'}Z undoes a correction; Backspace straight after one puts back what you typed, `
+			+ `and that word is left alone for the rest of the session (${mod ? 'Learn Spelling' : 'Add to Dictionary'}, `
+			+ 'on its right-click menu, keeps it for good). Needs Check spelling.');
+		return [this.#checkRow('Check spelling', 'spellcheck'), hint, row, languagesHint,
+			this.#checkRow('Correct spelling automatically', 'autocorrect'), autoHint];
 	}
 
 	/** A settings-hint paragraph under the row before it. */

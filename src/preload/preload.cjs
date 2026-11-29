@@ -10,7 +10,7 @@
 
 // Sandboxed preload: the renderer's entire main-process surface is
 // window.clew.invoke / window.clew.on, restricted to clew:* channels.
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
 const ALLOWED_PREFIX = 'clew:';
 
@@ -28,5 +28,13 @@ contextBridge.exposeInMainWorld('clew', {
 		const listener = (_event, data) => fn(data);
 		ipcRenderer.on(channel, listener);
 		return () => ipcRenderer.removeListener(channel, listener);
+	},
+	// The platform's spell checker, asked about one word (editor/
+	// autocorrect.js): macOS's own on a Mac, Hunspell's off it — the checker
+	// that marks words. Synchronous, and it reads nothing but the word given.
+	// A host without it (Clew-iOS) leaves correcting to its own keyboard.
+	spelling: {
+		misspelled: (word) => webFrame.isWordMisspelled(String(word)),
+		suggestions: (word) => webFrame.getWordSuggestions(String(word)),
 	},
 });
