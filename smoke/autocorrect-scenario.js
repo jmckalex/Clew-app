@@ -151,7 +151,7 @@ window.__clewSmokeInput = [
 	await sleep(2200);
 	const at = lines().findIndex((l) => l.startsWith('Alpha:'));
 	log(`8 ${JSON.stringify(lines()[at])} next=${JSON.stringify(lines()[at + 1])}`);
-	window.__clew.actions.openSettings();
+	window.__clew.actions.openSettings('editor');
 	await until(() => document.querySelector('.settings-view .settings-row'));
 	const row = [...document.querySelectorAll('.settings-view .settings-row')].find((r) => r.querySelector('label')?.textContent === 'Correct spelling automatically');
 	const hint = row?.nextElementSibling?.classList.contains('settings-hint') && row.nextElementSibling.textContent.startsWith('As a word is finished');

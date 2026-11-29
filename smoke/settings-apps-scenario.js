@@ -4,11 +4,10 @@
 //   `apps: subsection=true heading="Apps" after-plugins=true rows=1 none=false`
 //   (no apps: `rows=0 none=true`)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const { registry } = window.__clew;
 const log = (s) => console.log('smoke-sa: ' + s);
 for (let i = 0; i < 300 && !window.__clew.vaultStore.vault?.sessionId; i++) await sleep(100);
 await sleep(1500);
-registry.runCommand('app:settings');
+window.__clew.actions.openSettings('vault');
 let apps = null;
 for (let i = 0; i < 50 && !(apps = document.querySelector('[data-settings-subsection="apps"]'))?.querySelector('p'); i++) await sleep(100);
 await sleep(500);

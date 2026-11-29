@@ -9,7 +9,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Autocorrect while typing (the owner's ask, 2026-11-29; setting
-// `autocorrect`, off by default, Settings → Appearance → "Correct spelling
+// `autocorrect`, off by default, Settings → Editor → "Correct spelling
 // automatically"). Chromium has none on the desktop — the HTML `autocorrect`
 // attribute only reaches a phone's or a tablet's keyboard — so Clew does it:
 // when a typed space or line break finishes a word in prose — looked back at

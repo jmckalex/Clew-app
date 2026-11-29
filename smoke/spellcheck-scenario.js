@@ -169,7 +169,7 @@ window.__clewSmokeInput = [
 	await sleep(300);
 	// 13. The settings rows (a synthetic change, as the select rows' are
 	// driven elsewhere: the editors' side of the setting is step 8's).
-	window.__clew.actions.openSettings();
+	window.__clew.actions.openSettings('editor');
 	await until(() => document.querySelector('.settings-view .settings-row'));
 	const spellRow = [...document.querySelectorAll('.settings-view .settings-row')].find((r) => r.querySelector('label')?.textContent === 'Check spelling');
 	const box = spellRow?.querySelector('input[type=checkbox]');

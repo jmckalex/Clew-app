@@ -65,7 +65,7 @@ test('no maths: dollars escaped, a line break\'s optional skip, code, comments, 
 		['\\verb', doc('', '\\verb|$x$|')],
 		['verbatim', doc('', '\\begin{verbatim}\n\\[x\\]\n\\end{verbatim}')],
 		['a comment', doc('', 'a % $x$ in a comment')],
-		['the style\'s maths line itself', doc(`% Clew's export style (Settings → Appearance; \`latexExportStyle: none\` leaves it out).\n\\makeatletter\n${MATH_FONT_LINE}\n\\makeatother`, 'Text.')],
+		['the style\'s maths line itself', doc(`% Clew's export style (Settings → Export & PDF; \`latexExportStyle: none\` leaves it out).\n\\makeatletter\n${MATH_FONT_LINE}\n\\makeatother`, 'Text.')],
 	]) assert.equal(texHasMaths(tex), false, what);
 });
 

@@ -129,7 +129,7 @@ if (mode === 'events') {
 		console.log(`smoke-app: events watcher-ports=${live('Watcher').length}`);
 		// Settings, in the right pane, lists the live embeds.
 		workspaceStore.setActiveGroup(right);
-		registry.runCommand('app:settings');
+		window.__clew.actions.openSettings('vault');
 		await until(() => document.querySelector('[data-settings-subsection="apps"] [data-app-id="watcher"]'), 5000);
 		console.log(`smoke-app: events settings=${JSON.stringify(document.querySelector('[data-settings-subsection="apps"] [data-app-id="watcher"]')?.textContent ?? '')}`);
 		// Writer: write grants → the indicator, while its port lives.

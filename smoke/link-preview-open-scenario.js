@@ -201,7 +201,7 @@ async function popoverReady(n) {
 	// The row (a native <select>'s popup is out of the harness's reach, so
 	// its value is set and its change event sent, as choosing does).
 	await reset('live');
-	window.__clew.actions.openSettings();
+	window.__clew.actions.openSettings('editor');
 	await until(() => document.querySelector('.settings-view select'));
 	await sleep(500);
 	const select = [...document.querySelectorAll('.settings-view select')]

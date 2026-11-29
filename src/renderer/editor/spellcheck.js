@@ -91,14 +91,14 @@ export function spellcheck({ enabled, subscribe }) {
 }
 
 /** The note editor's and a live-edit table cell's: the setting `spellcheck`,
- *  on unless it is false (Settings → Appearance → "Check spelling"). */
+ *  on unless it is false (Settings → Editor → "Check spelling"). */
 export const noteSpellcheck = () => spellcheck({
 	enabled: () => settingsStore.get('spellcheck') !== false,
 	subscribe: (fn) => settingsStore.on('settings-changed', fn),
 });
 
 /** The note editor's and a live-edit table cell's autocorrect: the setting
- *  `autocorrect` (off unless true; Settings → Appearance → "Correct spelling
+ *  `autocorrect` (off unless true; Settings → Editor → "Correct spelling
  *  automatically"), with spell checking on and the note within its limit. */
 export const noteAutocorrect = () => autocorrect({
 	enabled: (state) => settingsStore.get('autocorrect') === true && settingsStore.get('spellcheck') !== false

@@ -13,7 +13,7 @@ const { workspaceStore, vaultStore, actions } = window.__clew;
 for (let i = 0; i < 150 && !vaultStore.vault?.sessionId; i++) await sleep(100);
 workspaceStore.setSidebar('left', { open: false });
 workspaceStore.setSidebar('right', { open: false });
-actions.openSettings();
+actions.openSettings('callouts');
 let section = null;
 for (let i = 0; i < 100 && !(section = document.querySelector('.callouts-section')); i++) await sleep(50);
 await sleep(1500);

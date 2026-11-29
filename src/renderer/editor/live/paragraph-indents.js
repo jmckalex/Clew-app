@@ -8,7 +8,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Live edit's half of the book-style paragraphs (Settings → Appearance →
+// Live edit's half of the book-style paragraphs (Settings → Reading →
 // Paragraphs: indented; the owner's choice 2026-11-28): the lines whose
 // paragraph reading view indents — preview.css's rule, read off the markdown
 // parser's tree instead of the engine's HTML. A paragraph is indented when the

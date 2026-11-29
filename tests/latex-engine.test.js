@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { latexmkFlag, latexPdfRefusal } from '../src/main/latex-engine.js';
 import { chooseLatexEngine, firstLatexError, pdfViaLatexFailure } from '../src/shared/latex-engine.js';
 import { readFileSync } from 'node:fs';
-import { LATEX_ENGINE_SETTING } from '../src/shared/latex-engine-setting.js';
+import { LATEX_ENGINE_SETTING, latexEngineSettingPath } from '../src/shared/latex-engine-setting.js';
 
 const doc = (preamble) => `\\documentclass{article}\n\\usepackage[T1]{fontenc}\n${preamble}\n\\begin{document}\nHello.\n\\end{document}\n`;
 
@@ -44,7 +44,7 @@ test('a commented-out line does not count; an escaped % does not hide one', () =
 test('the setting wins, and says so', () => {
 	const forced = chooseLatexEngine(doc('\\usepackage{fontspec}'), 'pdflatex');
 	assert.equal(forced.engine, 'pdflatex');
-	assert.equal(forced.reason, 'set in Settings → Appearance → LaTeX engine (PDF via LaTeX export): pdfLaTeX');
+	assert.equal(forced.reason, 'set in Settings → Export & PDF → LaTeX engine (PDF via LaTeX export): pdfLaTeX');
 	assert.equal(chooseLatexEngine(doc(''), 'xelatex').engine, 'xelatex');
 	assert.equal(chooseLatexEngine(doc(''), 'nonsense').engine, 'pdflatex');
 });
@@ -56,14 +56,18 @@ test('latexmk flags and the first error of a log', () => {
 	assert.equal(firstLatexError('all fine'), '');
 });
 
-test('the reason names the section the Settings view really draws the row in', () => {
-	// The row's label comes from LATEX_ENGINE_SETTING; its section is the
-	// nearest `#section('…'` before it in the view's source.
+test('the reason names the page the Settings view really draws the row on', () => {
+	// The row's label comes from LATEX_ENGINE_SETTING; its page is the one
+	// whose `sections:` is the list (`const <name> = [`) the row is drawn in,
+	// in the view's source (a sidebar of pages since 2026-11-29).
 	const view = readFileSync(new URL('../src/renderer/components/views/clew-settings-view.js', import.meta.url), 'utf8');
 	const row = view.indexOf("this.#selectRow(LATEX_ENGINE_SETTING.label, 'latexEngine'");
 	assert.ok(row > 0, 'the view draws the row from LATEX_ENGINE_SETTING.label');
-	const sections = [...view.slice(0, row).matchAll(/this\.#section\('([^']+)'/g)];
-	assert.equal(sections.at(-1)?.[1], LATEX_ENGINE_SETTING.section);
+	const list = [...view.slice(0, row).matchAll(/const (\w+) = \[/g)].at(-1)?.[1];
+	assert.ok(list, 'the row is in a list of sections');
+	const page = view.match(new RegExp(`label: '([^']+)'[^\\n]*sections: ${list}\\b`));
+	assert.equal(page?.[1], LATEX_ENGINE_SETTING.section);
+	assert.equal(latexEngineSettingPath(), 'Settings → Export & PDF → LaTeX engine (PDF via LaTeX export)');
 });
 
 test('a vault this device does not trust: each PDF via LaTeX refused by name, saying why and what instead', () => {
@@ -83,7 +87,7 @@ test('a host without an engine: the document that needs it is refused in words, 
 	assert.equal(refused.refusal, 'This document needs XeLaTeX (the document needs a Unicode engine — line 3: \\usepackage{xeCJK}), which Clew on the iPad does not have.');
 	assert.equal(chooseLatexEngine(xe, 'auto').unavailable, undefined, 'every engine by default: the Mac\'s answer unchanged');
 	assert.deepEqual(chooseLatexEngine(doc('\\usepackage{fontspec}'), 'auto', ipad), chooseLatexEngine(doc('\\usepackage{fontspec}'), 'auto'));
-	assert.match(chooseLatexEngine(doc(''), 'xelatex', ipad).refusal, /^This document needs XeLaTeX \(set in Settings → Appearance → LaTeX engine \(PDF via LaTeX export\): XeLaTeX\), which Clew on the iPad/);
+	assert.match(chooseLatexEngine(doc(''), 'xelatex', ipad).refusal, /^This document needs XeLaTeX \(set in Settings → Export & PDF → LaTeX engine \(PDF via LaTeX export\): XeLaTeX\), which Clew on the iPad/);
 });
 
 test('a failed PDF via LaTeX says the engine, why, and the first error — else the run\'s own error, else that none came out', () => {

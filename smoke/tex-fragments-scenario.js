@@ -27,7 +27,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const { workspaceStore, ipc } = window.__clew;
 
 // ---- 1. the settings section ----------------------------------------------
-window.__clew.actions.openSettings();
+window.__clew.actions.openSettings('export');
 await sleep(1200);
 const view = document.querySelector('clew-settings-view');
 const section = [...(view?.querySelectorAll('.settings-section') ?? [])]
