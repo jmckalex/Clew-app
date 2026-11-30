@@ -34,6 +34,9 @@ test('where the words stand: every occurrence, merged where they touch or overla
 	assert.deepEqual(matchRanges('Spell checks spelling', ['spell']), [[0, 5], [13, 18]]);
 	assert.deepEqual(matchRanges('autocorrect', ['auto', 'tocor']), [[0, 7]], 'overlapping words, one range');
 	assert.deepEqual(matchRanges('abab', ['ab']), [[0, 4]], 'touching ranges merge');
+	// One word's match inside another's ("spelling pell"): the longer range
+	// stands — merging must keep the larger end, not the later one's.
+	assert.deepEqual(matchRanges('Check spelling', ['spelling', 'pell']), [[6, 14]], 'a match inside another keeps the outer range');
 	assert.deepEqual(matchRanges('Nothing here', ['spell']), []);
 	assert.deepEqual(matchRanges('İstanbul spell', ['spell']), [], 'none where lower case changes the length');
 });
