@@ -976,7 +976,7 @@ Clew-docs uploads LAST, so the feed never names a file that is not there.
   regression).
 - The owner works in this tree concurrently; `zeta-assets/`,
   `mptikz-assets/`, `build-engine/` are deliberate and gitignored. Live
-  testing flips demo widgets — reset `status:`/`done:`/`^motto` baselines
+  testing flips demo widgets — reset `status:`/`done:`/`^example` baselines
   and the foldable embed in `Guide/Links and Embeds.md` before committing
   demo files.
 
