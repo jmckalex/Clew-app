@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spellHint } from '../src/renderer/lib/spell-hint.js';
+import { spellHint, autocorrectHint } from '../src/renderer/lib/spell-hint.js';
 import { touchFirst } from '../src/renderer/lib/host.js';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -53,4 +53,25 @@ test('the settings view asks the host, through lib/host.js', () => {
 	assert.equal(touchFirst(), false);
 	globalThis.window = { clew: { host: { touchFirst: true } } };
 	assert.equal(touchFirst(), true);
+});
+
+test('"Correct spelling automatically": the Mac and the others word for word, the keyboard\'s on a touch-first host', () => {
+	const desktop = (cmd, menu) => 'As a word is finished — by the space or Enter after it, past any punctuation — '
+		+ 'a near miss the spell checker marks (one letter wrong, missing or extra, or two swapped) becomes its '
+		+ 'first suggestion. Never in code, maths, citations, links, file names or paths, nor a capitalised word '
+		+ `except at a sentence’s start. ${cmd}Z undoes a correction; Backspace straight after one puts back what you typed, `
+		+ `and that word is left alone for the rest of the session (${menu}, on its right-click menu, keeps it for good). `
+		+ 'Needs Check spelling.';
+	assert.equal(autocorrectHint({ touchFirst: false, mac: true }), desktop('⌘', 'Learn Spelling'));
+	assert.equal(autocorrectHint({ touchFirst: false, mac: false }), desktop('Ctrl+', 'Add to Dictionary'));
+	// The owner's "(A) Show it, off" (2026-12-01): shown on the iPad, saying
+	// what the keyboard does — Clew-iOS's own words.
+	const ipad = 'Lets the keyboard correct a word as you finish it, as it does elsewhere on the iPad (with '
+		+ 'Auto-Correction on in Settings → General → Keyboard). The keyboard may correct inside code and maths too. '
+		+ 'Off, what you type in a note stays as typed. Needs Check spelling.';
+	assert.equal(autocorrectHint({ touchFirst: true, mac: true }), ipad, 'an iPad reports "MacIntel"');
+	assert.equal(autocorrectHint({ touchFirst: true, mac: false }), ipad);
+	const view = fs.readFileSync(path.join(root, 'src', 'renderer', 'components', 'views', 'clew-settings-view.js'), 'utf8');
+	assert.match(view, /autocorrectHint\(\{ touchFirst: touchFirst\(\), mac: mod \}\)/);
+	assert.doesNotMatch(view, /As a word is finished/, 'no hint text of its own');
 });

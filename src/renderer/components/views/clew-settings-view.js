@@ -32,7 +32,7 @@ import { DEVICE } from '../../lib/device-name.js';
 import { settingsPage, rememberSettingsPage, onSettingsPageRequest } from '../../settings-page.js';
 import { searchTerms, matchesAll, matchRanges, searchUnits } from './settings-search.js';
 import { touchFirst, hostLacks, HOST_PARTS } from '../../lib/host.js';
-import { spellHint } from '../../lib/spell-hint.js';
+import { spellHint, autocorrectHint } from '../../lib/spell-hint.js';
 import { settingsPages } from './settings-pages.js';
 
 const isMac = navigator.platform.startsWith('Mac');
@@ -1240,13 +1240,9 @@ class ClewSettingsView extends ClewElement {
 			ask();
 		});
 		ask();
-		const autoHint = this.#hint('As a word is finished — by the space or Enter after it, past any punctuation — '
-			+ 'a near miss the spell checker marks (one letter wrong, missing or extra, or two swapped) becomes its '
-			+ 'first suggestion. Never in code, maths, citations, links, file names or paths, nor a capitalised word '
-			+ 'except at a sentence’s start. '
-			+ `${mod ? '⌘' : 'Ctrl+'}Z undoes a correction; Backspace straight after one puts back what you typed, `
-			+ `and that word is left alone for the rest of the session (${mod ? 'Learn Spelling' : 'Add to Dictionary'}, `
-			+ 'on its right-click menu, keeps it for good). Needs Check spelling.');
+		// The corrector's, said by lib/spell-hint.js: the keyboard's on a
+		// touch-first host (the owner's "(A) Show it, off", 2026-12-01).
+		const autoHint = this.#hint(autocorrectHint({ touchFirst: touchFirst(), mac: mod }));
 		return [this.#checkRow('Check spelling', 'spellcheck'), hint, row, languagesHint,
 			this.#checkRow('Correct spelling automatically', 'autocorrect'), autoHint];
 	}
