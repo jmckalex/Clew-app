@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fork } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { EditorState } from '@codemirror/state';
-import { ensureSyntaxTree } from '@codemirror/language';
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { noteMarkdown } from '../src/renderer/editor/jmd/markdown-config.js';
 import { paragraphIndents } from '../src/renderer/editor/live/paragraph-indents.js';
 
@@ -136,6 +136,22 @@ A new paragraph after that one.
 Last.
 `;
 
+/** A state of `doc` with its WHOLE syntax tree, which paragraphIndents reads
+ *  through `syntaxTree(state)`. A state's first parse has a time budget (about
+ *  20 ms, CodeMirror's Work.Apply); ensureSyntaxTree finishes the parse, but
+ *  `syntaxTree(state)` keeps the tree the state was made with — only the next
+ *  state carries the finished one (list-keys.test.js#parsed, measured). On a
+ *  loaded GitHub runner the first parse stopped short of this note's last
+ *  paragraph, "Last.", and live edit seemed not to indent it (run 46864392128,
+ *  2026-12-02). */
+function parsed(doc) {
+	const made = EditorState.create({ doc, extensions: [noteMarkdown({})] });
+	ensureSyntaxTree(made, doc.length, 5000);
+	const state = made.update({}).state;
+	assert.equal(syntaxTree(state).length, doc.length, 'the whole note parsed');
+	return state;
+}
+
 /** Reading view's rule over the engine's HTML: line → indented, for every stamped <p>. */
 function readingIndents(html) {
 	const $ = cheerio.load(html);
@@ -154,8 +170,7 @@ function readingIndents(html) {
 test('live edit indents exactly the paragraphs reading view indents', async () => {
 	const html = await engineHtml(NOTE);
 	const reading = readingIndents(html);
-	const state = EditorState.create({ doc: NOTE, extensions: [noteMarkdown({})] });
-	ensureSyntaxTree(state, NOTE.length, 5000);
+	const state = parsed(NOTE);
 	const live = new Set(paragraphIndents(state, [{ from: 0, to: NOTE.length }]).map((pos) => state.doc.lineAt(pos).number));
 	assert.ok(reading.size >= 12, `the engine stamped ${reading.size} paragraphs`);
 	const wrong = [...reading].filter(([line, indented]) => live.has(line) !== indented)
@@ -191,8 +206,7 @@ test('live edit indents exactly the paragraphs reading view indents', async () =
 
 test('only within the ranges asked for; each line once', () => {
 	const doc = 'One.\n\nTwo.\n\nThree.\n';
-	const state = EditorState.create({ doc, extensions: [noteMarkdown({})] });
-	ensureSyntaxTree(state, doc.length, 5000);
+	const state = parsed(doc);
 	assert.deepEqual(paragraphIndents(state, [{ from: 0, to: doc.length }]), [6, 12]);
 	assert.deepEqual(paragraphIndents(state, [{ from: 0, to: 4 }]), []);
 	assert.deepEqual(paragraphIndents(state, [{ from: 6, to: 9 }, { from: 6, to: 9 }]), [6]);
