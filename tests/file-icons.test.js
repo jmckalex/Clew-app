@@ -9,9 +9,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The file explorer's icons (renderer/lib/file-icons.js): which of Material
-// Icon Theme's icons a name gets, that every one the table can give is in
-// vendor/material-icons/ and nothing else is, and that every kind of file Clew
-// opens has an icon of its own rather than the plain file's.
+// Icon Theme's icons a file's or a folder's name gets, that every one the
+// table can give is in vendor/material-icons/ and nothing else is, and that
+// every kind of file Clew opens has an icon of its own rather than the plain
+// file's.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -64,16 +65,36 @@ test('a file gets its icon by its whole name, else its longest known extension, 
 });
 
 test('every key in the table is lowercase, as the lookup asks for it', () => {
-	for (const table of ['fileNames', 'extensions']) {
+	for (const table of ['fileNames', 'extensions', 'folderNames']) {
 		const mixed = Object.keys(FILE_ICONS[table]).filter((key) => key !== key.toLowerCase());
 		assert.deepEqual(mixed, [], `${table}: a key the lowercased name never matches`);
 	}
 });
 
-test('a folder is open or closed, nothing else', () => {
-	assert.equal(folderIconName(true), 'folder-open');
-	assert.equal(folderIconName(false), 'folder');
+test('a folder gets the icon the theme gives its name, open or closed, else the plain folder', () => {
+	// The owner's "Folder icons by name" (2026-12-01), as jmacs draws its tree.
+	const cases = {
+		src: 'folder-src',
+		SRC: 'folder-src', // case ignored
+		test: 'folder-test',
+		tests: 'folder-test',
+		images: 'folder-images',
+		Pictures: 'folder-images',
+		docs: 'folder-docs',
+		Attachments: 'folder-attachment',
+		'META-INF': 'folder-config', // a key the theme writes in capitals
+		jinja: 'folder-jinja',
+	};
+	for (const [name, want] of Object.entries(cases)) {
+		assert.equal(folderIconName(name, false), want, name);
+		assert.equal(folderIconName(name, true), `${want}-open`, `${name}, open`);
+	}
+	for (const name of ['Week 3', 'Lectures', 'Plain', '', undefined, 'constructor', '__proto__']) {
+		assert.equal(folderIconName(name, false), 'folder', String(name));
+		assert.equal(folderIconName(name, true), 'folder-open', `${name}, open`);
+	}
 	assert.equal(fileIconName('graphics'), 'file', 'a folder name is never looked up as a file');
+	assert.equal(fileIconName('src'), 'file', 'nor a file name as a folder');
 });
 
 test('a light page takes an icon\'s light variant where the set has one', () => {
@@ -83,11 +104,19 @@ test('a light page takes an icon\'s light variant where the set has one', () => 
 	assert.equal(fileIconUrl(withLight, 'dark'), `file-icons/${withLight}.svg`);
 	assert.equal(fileIconUrl('markdown', 'light'), 'file-icons/markdown.svg');
 	assert.equal(fileIconUrl('markdown'), 'file-icons/markdown.svg');
+	// A named folder's too, open and closed (the theme's light folder table is
+	// exactly this rule over its folder names).
+	assert.equal(fileIconUrl(folderIconName('jinja', false), 'light'), 'file-icons/folder-jinja_light.svg');
+	assert.equal(fileIconUrl(folderIconName('jinja', true), 'light'), 'file-icons/folder-jinja-open_light.svg');
+	assert.equal(fileIconUrl(folderIconName('jinja', true), 'dark'), 'file-icons/folder-jinja-open.svg');
+	assert.equal(fileIconUrl(folderIconName('src', false), 'light'), 'file-icons/folder-src.svg');
 });
 
 test('every icon the table can give is vendored, and nothing else is', () => {
+	const folders = Object.values(FILE_ICONS.folderNames);
 	const given = new Set([FILE_ICONS.file, FILE_ICONS.folder, FILE_ICONS.folderOpen,
-		...Object.values(FILE_ICONS.extensions), ...Object.values(FILE_ICONS.fileNames)]);
+		...Object.values(FILE_ICONS.extensions), ...Object.values(FILE_ICONS.fileNames),
+		...folders, ...folders.map((icon) => `${icon}-open`)]);
 	const want = new Set();
 	for (const icon of given) {
 		want.add(`${icon}.svg`);
