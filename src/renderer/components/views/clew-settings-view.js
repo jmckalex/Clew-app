@@ -31,6 +31,8 @@ import { LATEX_ENGINE_SETTING } from '../../../shared/latex-engine-setting.js';
 import { DEVICE } from '../../lib/device-name.js';
 import { settingsPage, rememberSettingsPage, onSettingsPageRequest } from '../../settings-page.js';
 import { searchTerms, matchesAll, matchRanges, searchUnits } from './settings-search.js';
+import { touchFirst } from '../../lib/host.js';
+import { spellHint } from '../../lib/spell-hint.js';
 
 const isMac = navigator.platform.startsWith('Mac');
 /** The CSS highlight a settings search paints its words with (panels.css). */
@@ -1202,13 +1204,9 @@ class ClewSettingsView extends ClewElement {
 	 */
 	#spellRows() {
 		const mod = navigator.platform.startsWith('Mac');
-		const hint = this.#hint(mod
-			? 'macOS’s own spell checker, in the languages chosen in System Settings → Keyboard → Text Input. '
-				+ 'Right-click a marked word for suggestions or Learn Spelling. Code, maths, citations, link targets, '
-				+ 'directives and the front matter are not checked.'
-			: 'Right-click a marked word for suggestions or Add to Dictionary. Code, maths, citations, link targets, '
-				+ 'directives and the front matter are not checked. The dictionaries are downloaded from Google’s '
-				+ 'servers the first time a language is used; nothing you type is sent.');
+		// The host's checker, said by lib/spell-hint.js: an iPad's web view
+		// says its platform is "MacIntel", so a touch-first host is asked first.
+		const hint = this.#hint(spellHint({ touchFirst: touchFirst(), mac: mod }));
 		const input = document.createElement('input');
 		input.type = 'text';
 		input.spellcheck = false;
