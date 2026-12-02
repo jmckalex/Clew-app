@@ -23,7 +23,9 @@ import { noteMarkdown } from '../src/renderer/editor/jmd/markdown-config.js';
 import {
 	wordBefore, openConstruct, startsSentence, oneEditApart, nearMiss, matchCase, chooseCorrection,
 } from '../src/renderer/editor/autocorrect-rules.js';
-import { correctionAfter, correctionSpec, isProse, forgetReverted } from '../src/renderer/editor/autocorrect.js';
+import { correctionAfter, correctionSpec, isProse, forgetReverted, autocorrect, SettingWatch, AUTOCORRECT_REFRESH } from '../src/renderer/editor/autocorrect.js';
+import { EditorView } from '@codemirror/view';
+import { readFileSync } from 'node:fs';
 
 /** macOS's answers (measured), first suggestion first. */
 const GUESSES = {
@@ -275,4 +277,62 @@ test('an edit touching the corrected word (⌥⌫ straight after) is not joined 
 	let after = null;
 	undo({ state, dispatch: (tr) => { after = tr.state; } });
 	assert.equal(after.doc.toString(), 'I receive ', 'the deletion undone alone');
+});
+
+// ---- the setting heard at once (iPad item (c), Clew-iOS's shape) -------------
+
+/** A host's setting and its subscribers, as settingsStore.on gives them. */
+function settingStub() {
+	const listeners = new Set();
+	return {
+		on: false,
+		listeners,
+		subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+		flip(to) { this.on = to; for (const fn of listeners) fn(); },
+	};
+}
+/** The content attributes CodeMirror reads from a state, as it reads them. */
+const attributesOf = (state) => state.facet(EditorView.contentAttributes)
+	.map((a) => (typeof a === 'function' ? a({ state }) : a)).filter(Boolean);
+
+test('a host with no checker: the setting reaches the keyboard\'s attribute at once, with no editor update', () => {
+	const setting = settingStub();
+	const options = { enabled: () => setting.on, spelling: () => undefined, subscribe: setting.subscribe };
+	const state = EditorState.create({ doc: 'Text.', extensions: [autocorrect(options)] });
+	const sent = [];
+	const watch = new SettingWatch({ state, dispatch: (spec) => sent.push(spec) }, options);
+	assert.deepEqual(attributesOf(state), []);
+	setting.flip(true);
+	assert.equal(sent.length, 1, 'one refresh, the moment it flips');
+	assert.ok(sent[0].effects.is(AUTOCORRECT_REFRESH));
+	assert.equal(sent[0].changes, undefined, 'nothing in the note changes');
+	assert.deepEqual(attributesOf(state), [{ autocorrect: 'on' }], 'what that refresh has CodeMirror read');
+	setting.flip(true);
+	assert.equal(sent.length, 1, 'a change that does not flip it sends nothing');
+	setting.flip(false);
+	assert.equal(sent.length, 2);
+	assert.deepEqual(attributesOf(state), []);
+	watch.destroy();
+	assert.equal(setting.listeners.size, 0, 'unsubscribed with its view');
+});
+
+test('a host with a checker (the Mac): nothing is sent, and no attribute is set', () => {
+	const setting = settingStub();
+	const options = { enabled: () => setting.on, spelling: () => spelling, subscribe: setting.subscribe };
+	const state = EditorState.create({ doc: 'Text.', extensions: [autocorrect(options)] });
+	const sent = [];
+	new SettingWatch({ state, dispatch: (spec) => sent.push(spec) }, options);
+	setting.flip(true);
+	setting.flip(false);
+	setting.flip(true);
+	assert.equal(sent.length, 0);
+	assert.deepEqual(attributesOf(state), []);
+});
+
+test('the note editor\'s autocorrect hears its setting, as its spell checking does', () => {
+	const src = readFileSync(new URL('../src/renderer/editor/spellcheck.js', import.meta.url), 'utf8');
+	const block = (name) => src.slice(src.indexOf(`export const ${name} = `)).split('\n});')[0];
+	for (const name of ['noteSpellcheck', 'noteAutocorrect']) {
+		assert.match(block(name), /subscribe: \(fn\) => settingsStore\.on\('settings-changed', fn\),/, name);
+	}
 });
