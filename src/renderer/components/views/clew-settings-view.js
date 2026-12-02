@@ -31,8 +31,9 @@ import { LATEX_ENGINE_SETTING } from '../../../shared/latex-engine-setting.js';
 import { DEVICE } from '../../lib/device-name.js';
 import { settingsPage, rememberSettingsPage, onSettingsPageRequest } from '../../settings-page.js';
 import { searchTerms, matchesAll, matchRanges, searchUnits } from './settings-search.js';
-import { touchFirst } from '../../lib/host.js';
+import { touchFirst, hostLacks, HOST_PARTS } from '../../lib/host.js';
 import { spellHint } from '../../lib/spell-hint.js';
+import { settingsPages } from './settings-pages.js';
 
 const isMac = navigator.platform.startsWith('Mac');
 /** The CSS highlight a settings search paints its words with (panels.css). */
@@ -97,12 +98,14 @@ class ClewSettingsView extends ClewElement {
 				this.#selectRow('Explorer click opens files', 'explorerOpenMode',
 					[['new-tab', 'In a new tab'], ['replace', 'In the current tab (Obsidian-style)']]),
 			]),
-			this.#group('Updates', [
+			// A host without Clew's own update check (lib/host.js#hostLacks) has
+			// no Updates group, and General's line does not name it.
+			...(hostLacks('updates') ? [] : [this.#group('Updates', [
 				this.#selectRow('Check for updates once a day', 'updateCheck', [['on', 'On'], ['off', 'Off']]),
 				this.#hint('Clew asks clew-app.com whether a newer version exists and, if so, says so, '
 					+ 'with a link to download it. Nothing is sent but the request itself, and nothing '
 					+ 'is installed for you. Help → Check for Updates… asks at any time.'),
-			]),
+			])]),
 		];
 		const editor = [
 			this.#group('Text', [
@@ -181,7 +184,7 @@ class ClewSettingsView extends ClewElement {
 					+ 'vault\'s own TeX; the reading-view PDF needs no TeX.'),
 			]),
 			this.#texFragmentsSection(),
-			this.#group('PDF viewer', [...this.#cjkFontRow()]),
+			...(hostLacks('pdf-fonts') ? [] : [this.#group('PDF viewer', [...this.#cjkFontRow()])]),
 		];
 		const files = [
 			this.#group('Files', [
@@ -198,29 +201,34 @@ class ClewSettingsView extends ClewElement {
 			]),
 		];
 		this.#callouts = calloutsSection((title, rows) => this.#section(title, rows));
-		const office = [this.#group(null, [...this.#officeEngineRow()])];
-		const shell = [this.#group(null, [
-			this.#textRow('Shell panel font', 'shellFont', 'e.g. MesloLGS NF — blank for the default'),
-			this.#hint('A monospace family for the shell panel — your terminal\'s, say. Blank uses '
-				+ 'Clew\'s monospace font. Prompt symbols (Powerline and Nerd Font glyphs) come from '
-				+ 'the common Nerd Font and Powerline families, tried after the monospace face when '
-				+ 'installed; name any other such font here.'),
-		])];
-		const vaultName = vaultStore.vault?.name ?? 'No vault open';
-		this.#pages = [
-			{ id: 'general', label: 'General', intro: 'How Clew looks and opens things, and whether it looks for updates.', sections: general },
-			{ id: 'editor', label: 'Editor', intro: 'Writing in source mode and live edit.', sections: editor },
-			{ id: 'live-edit', label: 'Live edit', intro: 'What live edit draws in place, and how much of the source it shows.', sections: liveEdit },
-			{ id: 'reading', label: 'Reading', intro: 'Reading view and its PDF.', sections: reading },
-			{ id: 'export', label: 'Export & PDF', intro: 'Exports to HTML, LaTeX and PDF, the TeX they use, and the PDF viewer.', sections: exports },
-			{ id: 'files', label: 'Files & Diary', intro: 'Where new attachments and templates go, and the diary.', sections: files },
-			{ id: 'callouts', label: 'Callouts', intro: 'More kinds of callout than the built-in ones, for every vault or for this one.', sections: [this.#callouts.element] },
-			{ id: 'office', label: 'Office documents', intro: 'Word, Excel and PowerPoint documents, opened and edited in Clew.', sections: office },
-			{ id: 'shell', label: 'Shell', intro: `The shell panel (${isMac ? '⌃`' : 'Ctrl+`'}).`, sections: shell },
-			{ id: 'hotkeys', label: 'Hotkeys', intro: 'Every command and its keys.', sections: [this.#hotkeysSection()] },
-			{ id: 'vault', label: vaultName, group: 'vault', intro: `This vault’s own settings, kept in it, and what ${DEVICE} lets it run.`, sections: [this.#vaultSection()] },
-			{ id: 'trusted-vaults', label: 'Trusted vaults', group: 'vault', intro: `Which vaults may run their own code on ${DEVICE}.`, sections: [this.#trustedVaultsSection()] },
-		];
+		// Each page's sections, built only for a page the host has: the Office
+		// documents rows ask main for the engine, which a host without it
+		// (lib/host.js#hostLacks) cannot answer.
+		const sectionsOf = {
+			general: () => general,
+			editor: () => editor,
+			'live-edit': () => liveEdit,
+			reading: () => reading,
+			export: () => exports,
+			files: () => files,
+			callouts: () => [this.#callouts.element],
+			office: () => [this.#group(null, [...this.#officeEngineRow()])],
+			shell: () => [this.#group(null, [
+				this.#textRow('Shell panel font', 'shellFont', 'e.g. MesloLGS NF — blank for the default'),
+				this.#hint('A monospace family for the shell panel — your terminal\'s, say. Blank uses '
+					+ 'Clew\'s monospace font. Prompt symbols (Powerline and Nerd Font glyphs) come from '
+					+ 'the common Nerd Font and Powerline families, tried after the monospace face when '
+					+ 'installed; name any other such font here.'),
+			])],
+			hotkeys: () => [this.#hotkeysSection()],
+			vault: () => [this.#vaultSection()],
+			'trusted-vaults': () => [this.#trustedVaultsSection()],
+		};
+		const host = {
+			lacks: HOST_PARTS.filter(hostLacks), mac: isMac, device: DEVICE,
+			vaultName: vaultStore.vault?.name ?? 'No vault open',
+		};
+		this.#pages = settingsPages(host).map((page) => ({ ...page, sections: sectionsOf[page.id]() }));
 
 		const nav = document.createElement('nav');
 		nav.className = 'settings-nav';

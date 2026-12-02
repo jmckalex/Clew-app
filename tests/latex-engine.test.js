@@ -58,14 +58,19 @@ test('latexmk flags and the first error of a log', () => {
 
 test('the reason names the page the Settings view really draws the row on', () => {
 	// The row's label comes from LATEX_ENGINE_SETTING; its page is the one
-	// whose `sections:` is the list (`const <name> = [`) the row is drawn in,
-	// in the view's source (a sidebar of pages since 2026-11-29).
+	// whose sections are the list (`const <name> = [`) the row is drawn in, in
+	// the view's source (a sidebar of pages since 2026-11-29): the view gives
+	// each page id its sections (`<id>: () => <name>`), and settings-pages.js
+	// each id its label (the pages by the host, 2026-12-02).
 	const view = readFileSync(new URL('../src/renderer/components/views/clew-settings-view.js', import.meta.url), 'utf8');
+	const pages = readFileSync(new URL('../src/renderer/components/views/settings-pages.js', import.meta.url), 'utf8');
 	const row = view.indexOf("this.#selectRow(LATEX_ENGINE_SETTING.label, 'latexEngine'");
 	assert.ok(row > 0, 'the view draws the row from LATEX_ENGINE_SETTING.label');
 	const list = [...view.slice(0, row).matchAll(/const (\w+) = \[/g)].at(-1)?.[1];
 	assert.ok(list, 'the row is in a list of sections');
-	const page = view.match(new RegExp(`label: '([^']+)'[^\\n]*sections: ${list}\\b`));
+	const id = view.match(new RegExp(`'?([\\w-]+)'?: \\(\\) => ${list}\\b`))?.[1];
+	assert.ok(id, `a page's sections are ${list}`);
+	const page = pages.match(new RegExp(`id: '${id}', label: '([^']+)'`));
 	assert.equal(page?.[1], LATEX_ENGINE_SETTING.section);
 	assert.equal(latexEngineSettingPath(), 'Settings → Export & PDF → LaTeX engine (PDF via LaTeX export)');
 });
