@@ -115,12 +115,26 @@ After.
 `;
 
 /** preview.css's rules for a proof's end: [selector list, declarations]. */
-const RULES = (() => {
+const ALL_RULES = (() => {
 	const css = fs.readFileSync(path.join(here, '..', 'src', 'engine', 'preview.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-	return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-		.map(([, sel, body]) => [sel.trim(), body.trim()])
-		.filter(([sel]) => /\.proof-env/.test(sel));
+	return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => [sel.trim(), body.trim()]);
 })();
+const RULES = ALL_RULES.filter(([sel]) => /\.proof-env/.test(sel));
+
+/** A rule's declarations as { property: value }. */
+const declarations = (body) => Object.fromEntries(body.split(';').map((d) => d.trim()).filter(Boolean)
+	.map((d) => [d.slice(0, d.indexOf(':')).trim(), d.slice(d.indexOf(':') + 1).trim()]));
+/** The declarations of the one rule whose selector list is exactly `sel`. */
+const ruleFor = (sel, rules = RULES) => {
+	const found = rules.filter(([s]) => s.replace(/\s+/g, ' ') === sel);
+	assert.equal(found.length, 1, `one rule for ${sel}`);
+	return declarations(found[0][1]);
+};
+
+/** The room a list's last item and a code block keep for the mark: the ∎ is
+ *  some 0.6em wide in the reading face, and this leaves a clear gap beside it
+ *  (smoke/proof-end-scenario.js: `reserved=true`, the mark clear of the words). */
+const ROOM = '1.5em';
 
 /** The page as reading view has it once MathJax has run: a display's `$$…$$`
  *  is an `<mjx-container display="true">` (MathJax's own element). */
@@ -182,4 +196,18 @@ test('a list\'s last item and a code block keep room for the mark', async () => 
 	// The OUTER list's last item: the inner list is inside it, the mark beside it.
 	assert.deepEqual($(items).toArray().map((li) => $(li).children().length ? 'outer-with-inner' : $(li).text().trim()), ['two', 'two', 'outer-with-inner']);
 	assert.deepEqual(matched($, room.filter((sel) => /pre:has/.test(sel)).join(', ')), ['Code']);
+});
+
+test('the rule\'s numbers: the mark at the proof\'s bottom right, a code block\'s by its padding, the same room for both', () => {
+	assert.deepEqual(ruleFor('.proof-env > .qed, .proof-env > p > mjx-container[display=\'true\'] ~ .qed:last-child'),
+		{ float: 'none', position: 'absolute', right: '0', bottom: '0' }, 'the bottom right of what the mark follows');
+	assert.deepEqual(ruleFor('.proof-env:has(> .qed), .proof-env > p:has(> mjx-container[display=\'true\'] ~ .qed:last-child)'),
+		{ position: 'relative' });
+	assert.deepEqual(ruleFor('.proof-env > .equation + .qed'), { position: 'static', display: 'block', 'text-align': 'right' });
+	// A code block's mark stands on its last line: as far in, and as far up, as
+	// the block's own padding (`pre`'s rule, top/bottom then left/right).
+	const [padY, padX] = ruleFor('pre', ALL_RULES).padding.split(/\s+/);
+	assert.deepEqual(ruleFor('.proof-env > pre + .qed'), { right: padX, bottom: padY });
+	assert.deepEqual(ruleFor('.proof-env > :is(ul, ol):has(+ .qed) > li:last-child'), { 'padding-right': ROOM });
+	assert.deepEqual(ruleFor('.proof-env > pre:has(+ .qed)'), { 'padding-right': `calc(${padX} + ${ROOM})` });
 });
