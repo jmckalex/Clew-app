@@ -146,3 +146,13 @@ test('every kind of file Clew opens has an icon of its own', () => {
 		if (fileKind(name) === 'video') assert.equal(icon, 'video', name);
 	}
 });
+
+test('the explorer asks for a folder\'s icon by the folder\'s own name', () => {
+	// The lookup is pure; what it is GIVEN is the explorer's (a DOM component,
+	// measured by smoke/folder-icons-scenario.js). Held here so a call that
+	// dropped the name — every folder the plain one again — fails a unit test.
+	const explorer = fs.readFileSync(path.join(root, 'src', 'renderer', 'components', 'panels', 'clew-file-explorer.js'), 'utf8');
+	const calls = [...explorer.matchAll(/\bfolderIconName\(([^)]*)\)/g)].map((m) => m[1].split(',').map((a) => a.trim()));
+	assert.deepEqual(calls, [['entry.name', 'open']], 'one call, with the row\'s name');
+	assert.match(explorer, /fileIconName\(entry\.name\)/, 'a file by the same name');
+});

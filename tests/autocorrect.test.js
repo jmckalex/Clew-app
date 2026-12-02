@@ -214,6 +214,16 @@ test('auto-fill: the line rewritten around the space typed with it', () => {
 	assert.equal(correctionAfter(tr, spelling)?.insert, 'receive');
 });
 
+test('not inside a Meta Bind widget: its options are names, the prose around it is corrected', () => {
+	// spell-ranges.js#NO_SPELL_NODES holds `MetaBind` (2026-12-02): a word in a
+	// widget, after `(` where prose would be corrected, is left as typed.
+	const doc = 'Pick INPUT[inlineSelect(option(recieve), option(other)):status] here.';
+	const at = doc.indexOf('recieve') + 'recieve'.length;
+	assert.equal(correctionAfter(type(stateOf(doc), ' ', { at }), spelling), null, 'an option in a widget');
+	const prose = 'I recieve INPUT[toggle:done] here.';
+	assert.equal(correctionAfter(type(stateOf(prose), ' ', { at: 9 }), spelling)?.insert, 'receive', 'the prose before a widget');
+});
+
 test('only in prose: no link target, front matter or code span', () => {
 	assert.equal(correctionAfter(type(stateOf('[a](recieve)'), ' '), spelling), null, "a link's URL");
 	assert.equal(correctionAfter(type(stateOf('[recieve](x)'), ' '), spelling), null, 'the last word is the URL’s');
