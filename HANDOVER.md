@@ -656,10 +656,12 @@ time of writing; find it with ListAgents):
   manual (`../Clew-docs`, which this session never edits or commits) and
   notes for Clew-iOS (never edited from here either).
 - Engine changes only in the jmarkdown master
-  (`~/Sites/jmckalex/software/jmarkdown`, branch `at-migration`), then
-  `npm run sync-engine`. Stage explicit paths there; never commit or revert
-  the owner's uncommitted `jmarkdown.html` / `src/index.js` (a dirty master
-  is vendored AS IS — that is how it has shipped).
+  (`~/Sites/jmckalex/software/jmarkdown`, branch `main` — `at-migration`
+  is retired, merged into it; the owner's `src/index.js` switch is committed
+  there as 003f319), then `npm run sync-engine`. Stage explicit paths there;
+  never commit or revert the owner's uncommitted `jmarkdown.html` (a dirty
+  master is vendored AS IS — that is how it has shipped; the mirror copies
+  src/ only, so `jmarkdown.html` is never in it).
 - Security work stays strictly DEFENSIVE: no attack pages, no probing of
   exploitability. "Cautiously — I don't want anything to break. If anything
   breaks, we need to know why, whether it can be fixed, and if not, whether

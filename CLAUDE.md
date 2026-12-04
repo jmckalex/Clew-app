@@ -9,7 +9,7 @@ components, CodeMirror 6 editor, and the **jmarkdown** engine for
 rendering. GPL-3.0-or-later.
 
 **Engine vendoring:** the golden master lives at
-`~/Sites/jmckalex/software/jmarkdown` (branch `at-migration`) and is the
+`~/Sites/jmckalex/software/jmarkdown` (branch `main`) and is the
 ONLY place the engine is edited. `vendor/jmarkdown/` is a committed dumb
 mirror (src + package.json + lockfile), overwritten wholesale by
 `npm run sync-engine` (scripts/vendor-jmarkdown.js) — `npm run dev` and
@@ -2544,7 +2544,8 @@ except where the selection touches a construct. The durable design is
   `pool.rebuildLive` on a change) and keeps its blank lines — they are lines
   one types on. **A quote inside its paragraph** (the owner's report: a line
   after a quote with no `>` was drawn inside it — CommonMark's lazy
-  continuation): jmarkdown 8ce758d's `Joined quotes` (default off; Clew sets
+  continuation): jmarkdown 8ce758d's `Joined quotes` (the engine's default
+  since dc93be9, 2026-12-01 — off before; Clew sets
   it true in render-service's generated config and `export-config.js#
   configureExportBuild`, a note's header still able to say false) ends a
   quote at its first line without `>` (`^ {0,3}>`) and marks a quote or
