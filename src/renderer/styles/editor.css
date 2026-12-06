@@ -36,7 +36,13 @@
    nothing makes *x* italic, and a `normal` would un-slant `/*x*/`, whose
    strong span sits inside the italic one. */
 .cmt-emphasis { font-weight: 650; }
-.cmt-strong { font-weight: 700; font-variant: small-caps; letter-spacing: 0.02em; }
+/* lang-markdown tags `**x**` and `__x__` alike (cmt-strong), so under the
+   dialect (`cm-jmd-dialect`) the face is the delimiter's, painted by
+   jmd/emphasis-faces.js: INTENSE for `**x**`, an UNDERLINE for `__x__`, both
+   for one inside the other. cmt-strong is the face under normalSyntax only. */
+.cm-editor:not(.cm-jmd-dialect) .cmt-strong,
+.jmd-intense { font-weight: 700; font-variant: small-caps; letter-spacing: 0.02em; }
+.jmd-underline { text-decoration: underline; text-underline-offset: 0.15em; }
 .cmt-strikethrough { text-decoration: line-through; color: var(--clew-text-muted); }
 .cmt-link { color: var(--clew-link); }
 .cmt-url { color: var(--clew-text-faint); }

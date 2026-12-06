@@ -454,10 +454,12 @@ body[data-theme='light'] .le-frame { color-scheme: light; }
 /* A quote's text is its line's colour — muted, or a callout's prose — not
    the quote face lang-markdown puts on every span of a blockquote. */
 .cm-live .le-quote .cmt-quote { color: inherit; }
-/* lang-markdown tags `__x__` as strong emphasis, and the source theme's
-   strong face is the dialect's INTENSE (small caps). Concealed, `__x__` is
-   an underline and nothing else — whichever way the two spans nest. */
-.le-underline, .le-underline .cmt-strong { font-variant: normal; letter-spacing: normal; font-weight: inherit; }
+/* A concealed `__x__` is underlined twice over — le-underline and the
+   source face's jmd-underline (jmd/emphasis-faces.js) — and the inner of the
+   two adds no second line over the outer's. (Until 2026-12-06 this place
+   reset the INTENSE face lang-markdown's tag put on `__x__`, and so took it
+   from `**__x__**` too.) */
+.jmd-underline .le-underline, .le-underline .jmd-underline { text-decoration: none; }
 
 /* ---- tables edited in place (docs/dev/live-edit.md §5.5c) ---- */
 .le-table [data-le-active] {

@@ -11,8 +11,11 @@
 // The note editor's markdown language, in one place: editor.js installs it
 // (inside a Compartment, so a vault's `normalSyntax` flip can reconfigure
 // open editors), and the grammar tests parse with exactly this — what the
-// tests see is what the editor sees. Imports nothing DOM-bound.
+// tests see is what the editor sees. Imports nothing DOM-bound (the view
+// package, which emphasis-faces.js and lang-markdown itself import, loads
+// under plain node).
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { LanguageSupport } from '@codemirror/language';
 import { jmdFootnotes } from './footnote-parser.js';
 import { jmdMath } from './math-parser.js';
 import { jmdSubSup } from './subsup-parser.js';
@@ -20,6 +23,7 @@ import { jmdMetaBind } from './meta-bind-parser.js';
 import { jmdFtpLinks } from './ftp-autolink.js';
 import { jmdJoinedQuotes } from './joined-quotes.js';
 import { fenceLanguage } from '../langs/fence-languages.js';
+import { jmdEmphasisFaces } from './emphasis-faces.js';
 
 /**
  * The markdown extension for a note.
@@ -32,10 +36,12 @@ import { fenceLanguage } from '../langs/fence-languages.js';
  *   because the note editor puts them in its own order, after Enter in a list
  *   item (note-keys.js); at Prec.high they ran first and that Enter never
  *   did on an item's first line. The table cell editor asks for them.
+ *   Under the dialect the support also paints `**x**` intense and `__x__`
+ *   underlined, which lang-markdown tags alike (emphasis-faces.js).
  * @returns {import('@codemirror/language').LanguageSupport}
  */
 export function noteMarkdown({ normalSyntax = false, keymap = false } = {}) {
-	return markdown({
+	const md = markdown({
 		base: markdownLanguage,
 		addKeymap: keymap,
 		// jmarkdown has no indented code blocks or setext headings; removing
@@ -64,4 +70,5 @@ export function noteMarkdown({ normalSyntax = false, keymap = false } = {}) {
 		// by their own grammars (langs/); every other fence stays text.
 		codeLanguages: fenceLanguage,
 	});
+	return normalSyntax ? md : new LanguageSupport(md.language, [md.support, jmdEmphasisFaces]);
 }

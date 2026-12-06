@@ -456,7 +456,7 @@ CSS classes are `le-<kind>`; delimiters concealed with
 | `*strong*` | hide marks; `le-strong` (=`.cmt-emphasis` weight 650) | — |
 | `**intense**` | hide; `le-intense` (small caps) | — |
 | `/italic/` | hide; `le-italic` | — |
-| `__underline__` | hide; `le-underline` | — |
+| `__underline__` | hide; `le-underline` — revealed (and in source mode) the source face `jmd-underline`, not lang-markdown's `cmt-strong`, which tags `__x__` as it tags `**x**` (`jmd/emphasis-faces.js`, 2026-12-06) | — |
 | `==highlight==` | hide; `le-highlight` (background `--clew-search-match`) | — |
 | `~strike~` / `~~strike~~` | hide; `le-strike` | — |
 | `_c` `_{…}` / `^c` `^{…}` | hide `_`/`^`/braces; `le-sub`/`le-sup` (`vertical-align`+`font-size:.75em`) | — |
